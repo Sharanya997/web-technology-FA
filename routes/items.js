@@ -3,7 +3,7 @@ const router = express.Router();
 const { statements } = require('../config/db');
 const { validateItem, validateStatus } = require('../middleware/validation');
 
-// GET all lost items
+// GET all lost items (active only)
 router.get('/lost', (req, res, next) => {
     try {
         const items = statements.getLostItems.all();
@@ -13,10 +13,20 @@ router.get('/lost', (req, res, next) => {
     }
 });
 
-// GET all found items
+// GET all found items (active only)
 router.get('/found', (req, res, next) => {
     try {
         const items = statements.getFoundItems.all();
+        res.json(items);
+    } catch (error) {
+        next(error);
+    }
+});
+
+// GET ALL items (including claimed/resolved) - for admin/staff
+router.get('/all', (req, res, next) => {
+    try {
+        const items = statements.getAllItems.all();
         res.json(items);
     } catch (error) {
         next(error);
@@ -47,7 +57,6 @@ router.post('/item', validateItem, (req, res, next) => {
             title, description, category, location, date, contact_info
         );
         
-        // Get the newly created item
         const newItem = statements.getItemById.get(result.lastInsertRowid);
         
         res.status(201).json({ 
@@ -59,24 +68,89 @@ router.post('/item', validateItem, (req, res, next) => {
     }
 });
 
-// PUT update item status
+// UPDATE item status - FIXED VERSION
 router.put('/item/:id/status', validateStatus, (req, res, next) => {
     try {
         const { status } = req.body;
+        const itemId = req.params.id;
+        
+        console.log(`Updating item ${itemId} to status: ${status}`); // Debug log
         
         // First check if item exists
-        const item = statements.getItemById.get(req.params.id);
+        const item = statements.getItemById.get(itemId);
         if (!item) {
             return res.status(404).json({ error: 'Item not found' });
         }
         
-        const result = statements.updateStatus.run(status, req.params.id);
+        // Update the status
+        const result = statements.updateStatus.run(status, itemId);
         
-        // Get updated item
-        const updatedItem = statements.getItemById.get(req.params.id);
+        if (result.changes === 0) {
+            return res.status(400).json({ error: 'Status update failed' });
+        }
+        
+        // Get the updated item
+        const updatedItem = statements.getItemById.get(itemId);
+        
+        console.log('Status updated successfully:', updatedItem); // Debug log
         
         res.json({ 
             message: 'Status updated successfully',
+            item: updatedItem
+        });
+    } catch (error) {
+        console.error('Status update error:', error);
+        next(error);
+    }
+});
+
+// CLAIM item (shortcut for setting status to claimed)
+router.put('/item/:id/claim', (req, res, next) => {
+    try {
+        const itemId = req.params.id;
+        
+        const item = statements.getItemById.get(itemId);
+        if (!item) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+        
+        const result = statements.updateStatus.run('claimed', itemId);
+        
+        if (result.changes === 0) {
+            return res.status(400).json({ error: 'Claim failed' });
+        }
+        
+        const updatedItem = statements.getItemById.get(itemId);
+        
+        res.json({ 
+            message: 'Item claimed successfully',
+            item: updatedItem
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// RESOLVE item (shortcut for setting status to resolved)
+router.put('/item/:id/resolve', (req, res, next) => {
+    try {
+        const itemId = req.params.id;
+        
+        const item = statements.getItemById.get(itemId);
+        if (!item) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+        
+        const result = statements.updateStatus.run('resolved', itemId);
+        
+        if (result.changes === 0) {
+            return res.status(400).json({ error: 'Resolve failed' });
+        }
+        
+        const updatedItem = statements.getItemById.get(itemId);
+        
+        res.json({ 
+            message: 'Item resolved successfully',
             item: updatedItem
         });
     } catch (error) {
@@ -87,7 +161,6 @@ router.put('/item/:id/status', validateStatus, (req, res, next) => {
 // DELETE item
 router.delete('/item/:id', (req, res, next) => {
     try {
-        // First check if item exists
         const item = statements.getItemById.get(req.params.id);
         if (!item) {
             return res.status(404).json({ error: 'Item not found' });
@@ -128,7 +201,7 @@ router.get('/items/recent/:limit?', (req, res, next) => {
 // SEARCH items
 router.get('/items/search', (req, res, next) => {
     try {
-        const { q, category } = req.query;
+        const { q, category, status } = req.query;
         
         if (!q || q.length < 2) {
             return res.status(400).json({ error: 'Search query must be at least 2 characters' });
@@ -137,14 +210,15 @@ router.get('/items/search', (req, res, next) => {
         const searchTerm = `%${q}%`;
         
         let items;
-        if (category && (category === 'lost' || category === 'found')) {
-            items = statements.searchItemsByCategory.all(
-                searchTerm, searchTerm, searchTerm, category
-            );
+        if (category && status) {
+            const stmt = statements.searchWithFilters;
+            items = stmt.all(searchTerm, searchTerm, searchTerm, category, status);
+        } else if (category) {
+            items = statements.searchItemsByCategory.all(searchTerm, searchTerm, searchTerm, category);
+        } else if (status) {
+            items = statements.searchItemsByStatus.all(searchTerm, searchTerm, searchTerm, status);
         } else {
-            items = statements.searchItems.all(
-                searchTerm, searchTerm, searchTerm
-            );
+            items = statements.searchItems.all(searchTerm, searchTerm, searchTerm);
         }
         
         res.json(items);
@@ -156,22 +230,25 @@ router.get('/items/search', (req, res, next) => {
 // GET statistics
 router.get('/stats', (req, res, next) => {
     try {
-        const stats = statements.countByCategory.all();
+        const stats = statements.getStatistics.all();
         
         // Format statistics
-        const formatted = {
+        const result = {
             lost: { active: 0, claimed: 0, resolved: 0, total: 0 },
-            found: { active: 0, claimed: 0, resolved: 0, total: 0 }
+            found: { active: 0, claimed: 0, resolved: 0, total: 0 },
+            overall: { total: 0, active: 0, claimed: 0, resolved: 0 }
         };
         
         stats.forEach(stat => {
-            if (formatted[stat.category]) {
-                formatted[stat.category][stat.status] = stat.count;
-                formatted[stat.category].total += stat.count;
+            if (result[stat.category]) {
+                result[stat.category][stat.status] = stat.count;
+                result[stat.category].total += stat.count;
             }
+            result.overall[stat.status] = (result.overall[stat.status] || 0) + stat.count;
+            result.overall.total += stat.count;
         });
         
-        res.json(formatted);
+        res.json(result);
     } catch (error) {
         next(error);
     }

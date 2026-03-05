@@ -3,124 +3,368 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Campus Lost & Found | QIU</title>
+    <title>QIU Lost & Found | Quest International University</title>
+    
+    <!-- Meta tags for SEO -->
+    <meta name="description" content="Official Campus Lost and Found Management System for Quest International University. Report lost items, find belongings, and track status online.">
+    <meta name="keywords" content="QIU, Quest International University, lost and found, campus services, student portal">
+    <meta name="author" content="QIU IT Services">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts - Inter for modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- AOS Animation Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
     <link rel="stylesheet" href="css/style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
 </head>
 <body>
-    <header class="header">
-        <nav class="nav container">
-            <div class="logo">
-                <h1>📋 Campus Lost & Found</h1>
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="loading-spinner">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-search-location"></i>
+                <span>QIU <span class="highlight">Lost & Found</span></span>
             </div>
-            <button class="mobile-menu-btn" aria-label="Menu">☰</button>
-            <ul class="nav-menu">
-                <li><a href="#home" class="active">Home</a></li>
-                <li><a href="#report">Report Item</a></li>
-                <li><a href="#lost-items">Lost Items</a></li>
-                <li><a href="#found-items">Found Items</a></li>
-            </ul>
-        </nav>
-    </header>
-
-    <main>
-        <section id="home" class="hero">
-            <div class="container">
-                <h2>Lost Something? Found Something?</h2>
-                <p>Centralized platform for managing lost and found items at Quest International University</p>
-                <div class="hero-buttons">
-                    <a href="#report" class="btn btn-primary">Report Lost Item</a>
-                    <a href="#report" class="btn btn-secondary">Report Found Item</a>
-                </div>
+            
+            <div class="nav-menu" id="navMenu">
+                <a href="#home" class="nav-link active"><i class="fas fa-home"></i> Home</a>
+                <a href="#dashboard" class="nav-link"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                <a href="#report" class="nav-link"><i class="fas fa-plus-circle"></i> Report Item</a>
+                <a href="#lost-items" class="nav-link"><i class="fas fa-frown"></i> Lost Items</a>
+                <a href="#found-items" class="nav-link"><i class="fas fa-smile"></i> Found Items</a>
             </div>
-        </section>
-
-        <section id="report" class="report-section">
-            <div class="container">
-                <h2>Report an Item</h2>
-                <form id="itemForm" class="item-form">
-                    <div class="form-group">
-                        <label for="title">Title *</label>
-                        <input type="text" id="title" name="title" required minlength="3" maxlength="255">
-                        <div class="error" id="titleError"></div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="category">Category *</label>
-                        <select id="category" name="category" required>
-                            <option value="">Select category</option>
-                            <option value="lost">Lost Item</option>
-                            <option value="found">Found Item</option>
-                        </select>
-                        <div class="error" id="categoryError"></div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="description">Description *</label>
-                        <textarea id="description" name="description" required minlength="10" maxlength="1000" rows="4"></textarea>
-                        <div class="error" id="descriptionError"></div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="location">Location *</label>
-                            <input type="text" id="location" name="location" required minlength="3" maxlength="255">
-                            <div class="error" id="locationError"></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="date">Date *</label>
-                            <input type="date" id="date" name="date" required max="">
-                            <div class="error" id="dateError"></div>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="contact_info">Contact Information *</label>
-                        <input type="text" id="contact_info" name="contact_info" required minlength="5" maxlength="255" placeholder="Email or phone number">
-                        <div class="error" id="contactError"></div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">Submit Report</button>
-                </form>
-            </div>
-        </section>
-
-        <section id="lost-items" class="items-section">
-            <div class="container">
-                <h2>Lost Items</h2>
-                <div class="items-grid" id="lostItemsGrid">
-                    <!-- Lost items will be loaded here -->
-                </div>
-            </div>
-        </section>
-
-        <section id="found-items" class="items-section">
-            <div class="container">
-                <h2>Found Items</h2>
-                <div class="items-grid" id="foundItemsGrid">
-                    <!-- Found items will be loaded here -->
-                </div>
-            </div>
-        </section>
-
-        <!-- Item Detail Modal -->
-        <div id="itemModal" class="modal">
-            <div class="modal-content">
-                <span class="close">&times;</span>
-                <div id="modalContent"></div>
+            
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="mobile-menu" id="mobileMenu">
+                    <i class="fas fa-bars"></i>
+                </button>
             </div>
         </div>
-    </main>
+    </nav>
 
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-particles"></div>
+        <div class="hero-content">
+            <div class="hero-text" data-aos="fade-up">
+                <span class="badge">Quest International University</span>
+                <h1>Lost Something?<br><span class="gradient-text">We're Here to Help</span></h1>
+                <p>Centralized digital platform for managing lost and found items across campus. Fast, secure, and efficient.</p>
+                
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <span class="stat-number" id="statLost">0</span>
+                        <span class="stat-label">Lost Items</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="statFound">0</span>
+                        <span class="stat-label">Found Items</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="statResolved">0</span>
+                        <span class="stat-label">Resolved</span>
+                    </div>
+                </div>
+                
+                <div class="hero-buttons">
+                    <a href="#report" class="btn btn-primary">
+                        <i class="fas fa-edit"></i> Report Lost Item
+                    </a>
+                    <a href="#found-items" class="btn btn-outline">
+                        <i class="fas fa-search"></i> Browse Found Items
+                    </a>
+                </div>
+            </div>
+            
+            <div class="hero-image" data-aos="fade-left">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Ccircle cx='200' cy='200' r='180' fill='%233498db' opacity='0.1'/%3E%3Ccircle cx='200' cy='200' r='140' fill='%232c3e50' opacity='0.1'/%3E%3Ctext x='200' y='200' font-size='120' text-anchor='middle' dy='.3em' fill='%233498db' opacity='0.2'%3E🔍%3C/text%3E%3C/svg%3E" alt="Lost and Found Illustration">
+            </div>
+        </div>
+        
+        <div class="hero-wave">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320">
+                <path fill="#ffffff" fill-opacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,170.7C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+            </svg>
+        </div>
+    </section>
+
+    <!-- Dashboard Section - NEW Simplified -->
+<section id="dashboard" class="dashboard">
+    <div class="container">
+        <div class="section-header" data-aos="fade-up">
+            <h2>System Dashboard</h2>
+            <p>Real-time statistics overview</p>
+        </div>
+        
+        <div class="dashboard-grid">
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="stat-icon blue">
+                    <i class="fas fa-box-open"></i>
+                </div>
+                <div class="stat-details">
+                    <h3 id="totalItems">0</h3>
+                    <p>Total Reports</p>
+                </div>
+            </div>
+            
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="stat-icon red">
+                    <i class="fas fa-frown"></i>
+                </div>
+                <div class="stat-details">
+                    <h3 id="totalLostItems">0</h3>
+                    <p>Lost Items</p>
+                </div>
+            </div>
+            
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="stat-icon green">
+                    <i class="fas fa-smile"></i>
+                </div>
+                <div class="stat-details">
+                    <h3 id="totalFoundItems">0</h3>
+                    <p>Found Items</p>
+                </div>
+            </div>
+            
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="400">
+                <div class="stat-icon purple">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-details">
+                    <h3 id="totalResolvedItems">0</h3>
+                    <p>Resolved</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Simple status summary -->
+        <div class="status-summary" data-aos="fade-up">
+            <div class="summary-item">
+                <span class="summary-label">Active Items:</span>
+                <span class="summary-value" id="activeItemsCount">0</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Claimed Items:</span>
+                <span class="summary-value" id="claimedItemsCount">0</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Resolved Items:</span>
+                <span class="summary-value" id="resolvedItemsCount">0</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+    <!-- Report Section - Matching Home Section -->
+    <section id="report" class="report-section">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <h2>Report an Item</h2>
+                <p>Fill in the details below to report a lost or found item</p>
+            </div>
+        
+            <div class="report-container" data-aos="fade-up">
+                <div class="report-tabs">
+                    <button class="tab-btn active" data-category="lost" id="tabLost">
+                        <i class="fas fa-frown"></i> Lost Item
+                    </button>
+                    <button class="tab-btn" data-category="found" id="tabFound">
+                        <i class="fas fa-smile"></i> Found Item
+                    </button>
+                </div>
+            
+            <form id="itemForm" class="item-form">
+                <input type="hidden" id="category" name="category" value="lost">
+                
+                <div class="form-group">
+                    <label for="title">
+                        <i class="fas fa-heading"></i> Item Title
+                    </label>
+                    <input type="text" id="title" name="title" placeholder="e.g., Black Laptop, Blue Wallet" required>
+                    <div class="error" id="titleError"></div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="location">
+                            <i class="fas fa-map-marker-alt"></i> Location
+                        </label>
+                        <input type="text" id="location" name="location" placeholder="e.g., Library, Cafeteria" required>
+                        <div class="error" id="locationError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="date">
+                            <i class="fas fa-calendar"></i> Date
+                        </label>
+                        <input type="date" id="date" name="date" required>
+                        <div class="error" id="dateError"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">
+                        <i class="fas fa-align-left"></i> Detailed Description
+                    </label>
+                    <textarea id="description" name="description" rows="4" placeholder="Please provide detailed description of the item..." required></textarea>
+                    <div class="error" id="descriptionError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="contact_info">
+                        <i class="fas fa-envelope"></i> Contact Information
+                    </label>
+                    <input type="text" id="contact_info" name="contact_info" placeholder="Email or Phone Number" required>
+                    <div class="error" id="contactError"></div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> Submit Report
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+    <!-- Lost Items Section -->
+    <section id="lost-items" class="items-section">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <h2><i class="fas fa-frown"></i> Lost Items</h2>
+                <p>Items reported as lost by students and staff</p>
+            </div>
+            
+            <div class="items-filter" data-aos="fade-up">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchLost" placeholder="Search lost items...">
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="window.location.href='#report'; setTimeout(function() { switchTab('lost'); }, 100);">
+                    <i class="fas fa-plus"></i> Report Lost
+                </button>
+            </div>
+            
+            <div class="items-grid" id="lostItemsGrid">
+                <!-- Lost items will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Found Items Section -->
+    <section id="found-items" class="items-section bg-light">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <h2><i class="fas fa-smile"></i> Found Items</h2>
+                <p>Items found and reported by the community</p>
+            </div>
+            
+            <div class="items-filter" data-aos="fade-up">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchFound" placeholder="Search found items...">
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="window.location.href='#report'; setTimeout(function() { switchTab('found'); }, 100);">
+                    <i class="fas fa-plus"></i> Report Found
+                </button>
+            </div>
+            
+            <div class="items-grid" id="foundItemsGrid">
+                <!-- Found items will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Item Detail Modal -->
+    <div id="itemModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Item Details</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalContent">
+                <!-- Dynamic content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <div class="toast-content">
+            <i class="fas fa-check-circle"></i>
+            <span id="toastMessage">Notification message</span>
+        </div>
+    </div>
+
+    <!-- Footer -->
     <footer class="footer">
         <div class="container">
-            <p>&copy; 2024 Quest International University - Campus Lost & Found System</p>
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3><i class="fas fa-search-location"></i> QIU Lost & Found</h3>
+                    <p>Official digital platform for managing lost and found items at Quest International University.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#report">Report Item</a></li>
+                        <li><a href="#lost-items">Lost Items</a></li>
+                        <li><a href="#found-items">Found Items</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-section">
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><i class="fas fa-map-marker-alt"></i> Quest International University</li>
+                        <li><i class="fas fa-phone"></i> +60 5-1234 5678</li>
+                        <li><i class="fas fa-envelope"></i> lostfound@qiu.edu.my</li>
+                    </ul>
+                </div>
+                
+                <div class="footer-section">
+                    <h4>Hours</h4>
+                    <ul>
+                        <li>Mon - Fri: 8:00 AM - 6:00 PM</li>
+                        <li>Saturday: 9:00 AM - 2:00 PM</li>
+                        <li>Sunday: Closed</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024 Quest International University. All rights reserved.</p>
+                <p>Version 2.0 | <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a></p>
+            </div>
         </div>
     </footer>
 
-    <script src="js/main.js" defer></script>
+    <!-- Scripts -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="js/main.js"></script>
 </body>
 </html>

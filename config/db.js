@@ -11,7 +11,6 @@ class DatabaseManager {
 
     initialize() {
         try {
-            // Ensure database directory exists
             const dbDir = path.resolve(__dirname, '..', 'database');
             if (!fs.existsSync(dbDir)) {
                 fs.mkdirSync(dbDir, { recursive: true });
@@ -19,24 +18,17 @@ class DatabaseManager {
 
             const dbPath = path.join(dbDir, 'lostfound.db');
 
-            // Initialize database with better-sqlite3
             this.db = new Database(dbPath, {
                 verbose: process.env.NODE_ENV === 'development' ? console.log : null,
                 fileMustExist: false,
                 timeout: 5000
             });
 
-            // Enable optimizations
             this.db.pragma('foreign_keys = ON');
             this.db.pragma('journal_mode = WAL');
             this.db.pragma('synchronous = NORMAL');
-            this.db.pragma('cache_size = -2000'); // 2MB cache
-            this.db.pragma('temp_store = MEMORY');
 
-            // Create tables
             this.createTables();
-            
-            // Prepare statements
             this.prepareStatements();
 
             console.log('✅ Database connected successfully');
@@ -48,7 +40,6 @@ class DatabaseManager {
     }
 
     createTables() {
-        // Create items table
         this.db.exec(`
             CREATE TABLE IF NOT EXISTS items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,15 +55,14 @@ class DatabaseManager {
             )
         `);
 
-        // Create indexes for better performance
         this.db.exec(`CREATE INDEX IF NOT EXISTS idx_category ON items(category)`);
         this.db.exec(`CREATE INDEX IF NOT EXISTS idx_status ON items(status)`);
         this.db.exec(`CREATE INDEX IF NOT EXISTS idx_date ON items(date)`);
-        this.db.exec(`CREATE INDEX IF NOT EXISTS idx_created_at ON items(created_at)`);
 
-        // Create trigger for updated_at
+        // Drop existing trigger if any and create new one
+        this.db.exec(`DROP TRIGGER IF EXISTS update_items_timestamp`);
         this.db.exec(`
-            CREATE TRIGGER IF NOT EXISTS update_items_timestamp 
+            CREATE TRIGGER update_items_timestamp 
             AFTER UPDATE ON items
             BEGIN
                 UPDATE items SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
@@ -84,18 +74,30 @@ class DatabaseManager {
 
     prepareStatements() {
         this.statements = {
-            // Get all lost items
+            // Get all lost items (active only)
             getLostItems: this.db.prepare(`
                 SELECT * FROM items 
                 WHERE category = 'lost' AND status = 'active' 
                 ORDER BY date DESC, created_at DESC
             `),
 
-            // Get all found items
+            // Get all found items (active only)
             getFoundItems: this.db.prepare(`
                 SELECT * FROM items 
                 WHERE category = 'found' AND status = 'active' 
                 ORDER BY date DESC, created_at DESC
+            `),
+
+            // Get all items regardless of status
+            getAllItems: this.db.prepare(`
+                SELECT * FROM items 
+                ORDER BY 
+                    CASE status 
+                        WHEN 'active' THEN 1
+                        WHEN 'claimed' THEN 2
+                        WHEN 'resolved' THEN 3
+                    END,
+                    date DESC
             `),
 
             // Get item by ID
@@ -144,8 +146,24 @@ class DatabaseManager {
                 ORDER BY date DESC
             `),
 
-            // Count items by category
-            countByCategory: this.db.prepare(`
+            // Search with status filter
+            searchItemsByStatus: this.db.prepare(`
+                SELECT * FROM items 
+                WHERE (title LIKE ? OR description LIKE ? OR location LIKE ?)
+                AND status = ?
+                ORDER BY date DESC
+            `),
+
+            // Search with both filters
+            searchWithFilters: this.db.prepare(`
+                SELECT * FROM items 
+                WHERE (title LIKE ? OR description LIKE ? OR location LIKE ?)
+                AND category = ? AND status = ?
+                ORDER BY date DESC
+            `),
+
+            // Get statistics
+            getStatistics: this.db.prepare(`
                 SELECT category, status, COUNT(*) as count 
                 FROM items 
                 GROUP BY category, status
@@ -154,25 +172,14 @@ class DatabaseManager {
 
         console.log('✅ Database statements prepared');
     }
-
-    // Transaction helper
-    transaction(callback) {
-        const transaction = this.db.transaction(callback);
-        return transaction;
-    }
-
-    // Close database connection
-    close() {
-        if (this.db) {
-            this.db.close();
-            console.log('Database connection closed');
-        }
-    }
 }
 
-// Create singleton instance
 const dbManager = new DatabaseManager();
 const db = dbManager.initialize();
 const statements = dbManager.statements;
 
-module.exports = { db, statements, dbManager };
+module.exports = { 
+    db, 
+    statements,
+    dbManager 
+};
